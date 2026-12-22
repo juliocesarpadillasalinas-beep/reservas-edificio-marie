@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edificio MARIE · Portal de residentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#20303f; --ink-soft:#2c3e4e;
+    --brass:#b8893f; --brass-deep:#9c722f;
+    --paper:#e8ebee; --surface:#ffffff; --line:#dde2e7;
+    --text:#26333d; --muted:#6a7682;
+    --pending-bg:#fbf0db; --pending-fg:#8a5a16;
+    --ok-bg:#e2efe7; --ok-fg:#2c6347;
+    --bad-bg:#f6e3e3; --bad-fg:#a83a3a;
+    --wa:#1f8f6b; --wa-deep:#177557;
+    --radius:14px; --shadow:0 6px 24px rgba(32,48,63,.10);
+    --sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    --slab:'Zilla Slab','Inter',Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--paper);color:var(--text);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---------- Plaque (signature element) ---------- */
+  .plaque{background:linear-gradient(160deg,#cda35a,#b8893f 45%,#9c722f);border-radius:12px;padding:14px 18px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 4px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.12);text-align:center}
+  .plaque .eyebrow{font-size:.7rem;letter-spacing:.42em;text-transform:uppercase;font-weight:600;opacity:.9;margin-left:.42em}
+  .plaque .word{font-family:var(--slab);font-weight:700;font-size:1.9rem;letter-spacing:.08em;line-height:1.05;text-shadow:0 1px 0 rgba(0,0,0,.18)}
+
+  /* ---------- Login ---------- */
+  #login-screen{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 0%,#33485b 0%,#20303f 60%,#18242f 100%);display:flex;align-items:center;justify-content:center;z-index:1000;padding:18px}
+  .login-box{width:100%;max-width:360px}
+  .login-card{background:var(--surface);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden}
+  .login-card .pad{padding:24px 22px 26px}
+  .login-card .sub{text-align:center;color:var(--muted);font-size:.9rem;margin:14px 0 4px}
+  .keyfield{margin-top:14px}
+  .keyfield input{width:100%;text-align:center;font-size:1.15rem;letter-spacing:.12em;padding:14px;border:1.5px solid var(--line);border-radius:12px;font-family:var(--sans);font-weight:600}
+  .keyfield input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(184,137,63,.18)}
+  #login-error{color:var(--bad-fg);background:var(--bad-bg);text-align:center;font-size:.85rem;font-weight:600;padding:9px;border-radius:9px;margin-top:12px;display:none}
+
+  /* ---------- App shell ---------- */
+  #main-app{display:none}
+  .topbar{position:sticky;top:0;z-index:50;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .topbar .name{font-family:var(--slab);font-weight:600;font-size:1.05rem;letter-spacing:.06em}
+  .topbar .right{display:flex;align-items:center;gap:8px}
+  .chip-apt{background:linear-gradient(160deg,#cda35a,#9c722f);color:#fff;font-weight:700;font-size:.78rem;letter-spacing:.04em;padding:5px 11px;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+  .logout{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;font-size:.78rem;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer}
+  .logout:hover{background:rgba(255,255,255,.12)}
+
+  .wrap{max-width:540px;margin:0 auto;padding:16px 14px 60px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .card>h2{margin:0 0 4px;font-family:var(--slab);font-weight:600;font-size:1.18rem;color:var(--ink);display:flex;align-items:center;gap:9px}
+  .card>h2 .tick{width:8px;height:20px;background:var(--brass);border-radius:3px;flex:none}
+  .note{font-size:.82rem;color:var(--muted);margin:2px 0 14px}
+
+  /* Reservation rule pills */
+  .rules{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 16px}
+  .rules span{font-size:.74rem;font-weight:600;color:var(--ink-soft);background:#eef1f4;border:1px solid var(--line);padding:5px 9px;border-radius:7px}
+
+  .form-group{margin-bottom:13px}
+  label{display:block;font-weight:600;margin-bottom:5px;font-size:.83rem;color:var(--ink-soft)}
+  input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:1rem;font-family:var(--sans);background:#fff;color:var(--text)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px rgba(184,137,63,.16)}
+  textarea{resize:vertical}
+  .row{display:flex;gap:10px}
+  .col{flex:1}
+  .filtro{font-size:.85rem;padding:9px 8px}
+  #pager-registros{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+  #pager-registros .btn{width:auto;margin-top:0}
+  #pager-info{font-size:.82rem;color:var(--muted);white-space:nowrap}
+
+  .person-card{background:#f5f7f9;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:13px;border-left:4px solid var(--brass)}
+  .person-card>label:first-child{font-family:var(--slab);font-size:.92rem;color:var(--ink);margin-bottom:10px}
+
+  /* Buttons */
+  .btn{width:100%;padding:13px;border:none;border-radius:11px;font-size:1rem;font-weight:600;cursor:pointer;margin-top:8px;color:#fff;font-family:var(--sans);transition:filter .15s,transform .05s}
+  .btn:active{transform:translateY(1px)}
+  .btn:hover{filter:brightness(1.06)}
+  .btn:disabled{opacity:.6;cursor:default;filter:none}
+  .btn-primary{background:var(--ink)}
+  .btn-brass{background:var(--brass)}
+  .btn-ok{background:var(--ok-fg)}
+  .btn-bad{background:var(--bad-fg)}
+  .btn-wa{background:var(--wa)}
+  .btn-ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+  .btn-ghost:hover{filter:none;background:#f3f5f7}
+  .btn-small{padding:9px 12px;font-size:.85rem;margin-top:0}
+
+  /* Inline validation */
+  .error{color:var(--bad-fg);background:var(--bad-bg);font-size:.82rem;font-weight:600;padding:8px 10px;border-radius:8px;margin-top:7px;display:none}
+  .error.show{display:block}
+
+  /* Records */
+  .empty{text-align:center;color:var(--muted);font-size:.9rem;padding:18px 6px}
+  .registro-item{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:11px;padding:13px;margin-bottom:10px}
+  .registro-header{font-weight:700;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .registro-detalle{font-size:.88rem;color:var(--muted);margin:5px 0 0}
+  .estado{font-size:.7rem;font-weight:700;letter-spacing:.03em;padding:4px 9px;border-radius:20px;white-space:nowrap}
+  .e-pendiente{background:var(--pending-bg);color:var(--pending-fg)}
+  .e-aprobado{background:var(--ok-bg);color:var(--ok-fg)}
+  .e-cancelado{background:var(--bad-bg);color:var(--bad-fg)}
+  .btn-group{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .btn-group .btn{flex:1;margin-top:0;min-width:110px}
+
+  /* Admin password panel */
+  .pw-item{background:#f5f7f9;border:1px solid var(--line);padding:11px;border-radius:10px;margin-bottom:9px}
+  .pw-item .pw-top{display:flex;align-items:center;gap:8px}
+  .pw-item .pw-apt{font-weight:700;color:var(--ink);font-size:.85rem;white-space:nowrap;min-width:54px}
+  .pw-item input{flex:1}
+  .pw-item .btn{width:auto;margin-top:0}
+
+  /* Toast */
+  #toast-wrap{position:fixed;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2000;pointer-events:none;padding:0 14px}
+  .toast{pointer-events:auto;max-width:520px;width:100%;background:var(--ink);color:#fff;padding:13px 15px;border-radius:11px;box-shadow:0 8px 30px rgba(0,0,0,.28);font-size:.9rem;font-weight:500;display:flex;gap:10px;align-items:flex-start;animation:rise .22s ease}
+  .toast.ok{background:var(--ok-fg)} .toast.bad{background:var(--bad-fg)} .toast.info{background:var(--ink-soft)}
+  .toast .ic{font-weight:700;flex:none}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  /* Confirm modal */
+  #modal-back{position:fixed;inset:0;background:rgba(20,30,40,.55);display:none;align-items:center;justify-content:center;z-index:1500;padding:18px}
+  #modal-back.show{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .modal h3{margin:0 0 8px;font-family:var(--slab);font-size:1.1rem;color:var(--ink)}
+  .modal p{margin:0 0 18px;color:var(--ink-soft);font-size:.92rem}
+  .modal .actions{display:flex;gap:10px}
+  .modal .actions .btn{margin-top:0;flex:1}
+
+  /* WhatsApp follow-up card */
+  .wa-followup{background:var(--ok-bg);border:1px solid #bcdcca;border-radius:11px;padding:14px;margin-top:12px;display:none}
+  .wa-followup.show{display:block}
+  .wa-followup p{margin:0 0 10px;font-size:.88rem;color:var(--ok-fg);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-card">
+      <div class="pad">
+        <div class="plaque">
+          <div class="eyebrow">Edificio</div>
+          <div class="word">MARIE</div>
+        </div>
+        <p class="sub">Portal de residentes · acceso privado</p>
+        <div class="keyfield">
+          <input type="password" id="access-code" placeholder="Tu contraseña" maxlength="40" autocomplete="off" inputmode="text" aria-label="Contraseña de acceso">
+        </div>
+        <div id="login-error">Contraseña incorrecta. Inténtalo de nuevo.</div>
+        <button class="btn btn-primary" id="btn-login" style="margin-top:14px">Ingresar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="main-app">
+  <div class="topbar">
+    <span class="name">Edificio MARIE</span>
+    <div class="right">
+      <span class="chip-apt" id="apt-chip"></span>
+      <button class="logout" id="btn-logout">Salir</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+
+    <!-- Admin: passwords -->
+    <div class="card" id="admin-panel" style="display:none">
+      <h2><span class="tick"></span>Contraseñas por apartamento</h2>
+      <p class="note">Edita y guarda la contraseña de cada apartamento. Compártela solo con quien corresponde.</p>
+      <div id="lista-passwords"></div>
+      <button class="btn btn-ghost btn-small" id="btn-refresh-pw" style="margin-top:6px">Actualizar lista</button>
+    </div>
+
+    <!-- Records -->
+    <div class="card">
+      <h2><span class="tick"></span>Mis registros</h2>
+      <p class="note">Reservas del área común y registros de llaves.</p>
+      <div id="filtros-registros" style="display:none">
+        <div class="row" style="margin-bottom:12px">
+          <div class="col"><select id="filtro_tipo" class="filtro"><option value="">Todo tipo</option><option value="RESERVA">Reservas</option><option value="LLAVES">Llaves</option></select></div>
+          <div class="col"><select id="filtro_apt" class="filtro"><option value="">Todo apto</option></select></div>
+          <div class="col"><select id="filtro_estado" class="filtro"><option value="">Todo estado</option><option value="PENDIENTE">Pendiente</option><option value="APROBADO">Aprobado</option><option value="RECHAZADO">Rechazado</option><option value="CANCELADO">Cancelado</option></select></div>
+        </div>
+      </div>
+      <div id="lista-registros"><div class="empty">Toca "Cargar registros" para verlos.</div></div>
+      <div id="pager-registros">
+        <button class="btn btn-ghost btn-small" id="pager-prev">‹ Anteriores</button>
+        <span id="pager-info"></span>
+        <button class="btn btn-ghost btn-small" id="pager-next">Siguientes ›</button>
+      </div>
+      <button class="btn btn-ghost btn-small" id="btn-load-reg" style="margin-top:10px">Cargar registros</button>
+    </div>
+
+    <!-- Reservation -->
+    <div class="card">
+      <h2><span class="tick"></span>Nueva reserva del área común</h2>
+      <div class="rules">
+        <span>Lun–Vie hasta 7:00 PM</span><span>Sáb hasta 11:00 PM</span>
+        <span>Dom 11:00 AM–6:00 PM</span><span>Máx. 20 personas</span><span>Mín. 48 h antes</span>
+      </div>
+      <form id="formReserva" novalidate>
+        <div class="form-group"><label for="res_apt">Apartamento</label><select id="res_apt" required></select></div>
+        <div class="form-group"><label for="res_nombre">Nombre de quien reserva</label><input type="text" id="res_nombre" required></div>
+        <div class="form-group"><label for="res_correo">Correo</label><input type="email" id="res_correo" required></div>
+        <div class="form-group">
+          <label for="res_fecha">Fecha</label>
+          <input type="date" id="res_fecha" required>
+          <div id="error_fecha" class="error">No se permite reservar los domingos.</div>
+        </div>
+        <div class="row">
+          <div class="col form-group"><label for="res_inicio">Hora de inicio</label><input type="time" id="res_inicio" required></div>
+          <div class="col form-group"><label for="res_fin">Hora de fin</label><input type="time" id="res_fin" required></div>
+        </div>
+        <div id="error_horario" class="error">Horario fuera del permitido.</div>
+        <div id="error_orden" class="error">La hora de fin debe ser posterior a la de inicio.</div>
+        <div id="error_48h" class="error">La reserva debe hacerse con al menos 48 horas de anticipación.</div>
+        <div id="error_superposicion" class="error">Este horario ya está reservado o en espera de aprobación.</div>
+        <div class="form-group">
+          <label for="res_personas">Personas (máx. 20)</label>
+          <input type="number" id="res_personas" min="1" max="20" required>
+          <div id="error_personas" class="error">El máximo permitido es 20 personas.</div>
+        </div>
+        <div class="form-group"><label for="res_motivo">Motivo</label><textarea id="res_motivo" rows="2" required></textarea></div>
+        <button type="submit" id="btnEnviarReserva" class="btn btn-primary">Guardar solicitud</button>
+      </form>
+    </div>
+
+    <!-- Keys -->
+    <div class="card">
+      <h2><span class="tick"></span>Registro de llaves</h2>
+      <p class="note">Máximo 2 personas por apartamento. Las fotos se envían por WhatsApp al administrador.</p>
+      <form id="formLlaves" novalidate>
+        <div class="form-group"><label for="llave_apt">Apartamento</label><select id="llave_apt" required></select></div>
+        <div class="form-group"><label for="llave_correo">Correo de quien registra</label><input type="email" id="llave_correo" required></div>
+        <div class="person-card">
+          <label>Persona 1 · obligatoria</label>
+          <div class="form-group"><label for="p1_nombre">Nombre</label><input type="text" id="p1_nombre" required></div>
+          <div class="form-group"><label for="p1_id">Identidad</label><input type="text" id="p1_id" required></div>
+          <div class="form-group"><label for="p1_parentesco">Parentesco</label>
+            <select id="p1_parentesco" required>
+              <option value="Familiar">Familiar</option><option value="Empleado doméstico">Empleado doméstico</option>
+              <option value="Inquilino">Inquilino</option><option value="Amigo/Conocido">Amigo/Conocido</option><option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+        <div class="person-card">
+          <label>Persona 2 · opcional</label>
+          <div class="form-group"><label for="p2_nombre">Nombre</label><input type="text" id="p2_nombre"></div>
+          <div class="form-group"><label for="p2_id">Identidad</label><input type="text" id="p2_id"></div>
+          <div class="form-group"><label for="p2_parentesco">Parentesco</label>
+            <select id="p2_parentesco">
+              <option value="">—</option><option value="Familiar">Familiar</option>
+              <option value="Empleado doméstico">Empleado doméstico</option><option value="Inquilino">Inquilino</option>
+              <option value="Amigo/Conocido">Amigo/Conocido</option><option value="Otro">Otro</option>
+            </select>
+          </div>
+        </div>
+        <div id="error_p2" class="error">Si registras una segunda persona, completa su nombre e identidad.</div>
+        <div id="error_llaves" class="error" style="text-align:center">Este apartamento ya tiene 2 personas registradas.</div>
+        <button type="submit" id="btnEnviarLlaves" class="btn btn-brass">Guardar registro</button>
+        <div class="wa-followup" id="wa-followup">
+          <p>Registro guardado. Ahora envía las fotos al administrador:</p>
+          <a id="wa-link" class="btn btn-wa" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">Abrir WhatsApp y enviar fotos</a>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast + modal mounts -->
+<div id="toast-wrap"></div>
+<div id="modal-back">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modal-title">Confirmar</h3>
+    <p id="modal-msg"></p>
+    <div class="actions">
+      <button class="btn btn-ghost" id="modal-cancel">Cancelar</button>
+      <button class="btn btn-primary" id="modal-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================================================================
+   CONFIGURACIÓN
+   =================================================================== */
+const CONFIG = {
+  GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbwRtcVYgA8UWrV_oFDLUhLh_JI_dLTbKwudTSD79uo5et5YWSCXSffY3hBAzEMqE8Bb/exec",
+  WHATSAPP_ADMIN: "50493560164",
+  NUM_APARTAMENTOS: 6,        // ajusta si tu edificio tiene otra cantidad de unidades
+
+  // --- SEGURIDAD ---
+  // false  => modo actual: funciona con tu Apps Script tal como está hoy.
+  // true   => modo seguro: la contraseña se verifica en el servidor y ya NO se
+  //           descargan todas las contraseñas al navegador.
+  //           Requiere agregar la acción "login" en tu Apps Script (ver instrucciones).
+  MODO_SEGURO: false
+};
+
+/* ===================================================================
+   ESTADO
+   =================================================================== */
+let aptActual = "";
+let mapaAccesos = {};   // solo se usa en modo NO seguro
+let registrosActuales = [];
+let paginaActual = 1;
+const POR_PAGINA = 5;
+
+/* ===================================================================
+   UTILIDADES DE UI: toast + confirm modal
+   =================================================================== */
+function toast(msg, tipo = "info", ms = 3200){
+  const wrap = document.getElementById('toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + tipo;
+  const icon = tipo === 'ok' ? '✓' : tipo === 'bad' ? '!' : 'i';
+  el.innerHTML = '<span class="ic">' + icon + '</span><span></span>';
+  el.querySelector('span:last-child').textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, ms);
+}
+
+function confirmar(mensaje, titulo = "Confirmar", okText = "Confirmar"){
+  return new Promise(resolve => {
+    const back = document.getElementById('modal-back');
+    document.getElementById('modal-title').textContent = titulo;
+    document.getElementById('modal-msg').textContent = mensaje;
+    const okBtn = document.getElementById('modal-ok');
+    const cancelBtn = document.getElementById('modal-cancel');
+    okBtn.textContent = okText;
+    back.classList.add('show');
+    function cerrar(val){ back.classList.remove('show'); okBtn.onclick = null; cancelBtn.onclick = null; resolve(val); }
+    okBtn.onclick = () => cerrar(true);
+    cancelBtn.onclick = () => cerrar(false);
+  });
+}
+
+/* ===================================================================
+   RED: helpers
+   =================================================================== */
+async function apiGet(params){
+  const url = CONFIG.GOOGLE_SCRIPT_URL + "?" + params;
+  const r = await fetch(url);
+  return r.json();
+}
+// Nota: se envía SIN header Content-Type a propósito, para no disparar
+// el preflight CORS que Apps Script no maneja bien.
+async function apiPost(obj){
+  const r = await fetch(CONFIG.GOOGLE_SCRIPT_URL, { method:'POST', body: JSON.stringify(obj) });
+  return r.json();
+}
+
+/* ===================================================================
+   INICIALIZACIÓN
+   =================================================================== */
+async function inicializarSistema(){
+  // Solo necesario en modo NO seguro (descarga el mapa de accesos).
+  if (CONFIG.MODO_SEGURO) return;
+  try{
+    const data = await apiGet("apt=inicializar");
+    if (data && data.accesos) mapaAccesos = data.accesos;
+  }catch(e){ console.error("inicializar:", e); }
+}
+
+/* ===================================================================
+   LOGIN
+   =================================================================== */
+async function verificarAcceso(){
+  const input = document.getElementById('access-code').value.trim();
+  const errEl = document.getElementById('login-error');
+  const btn = document.getElementById('btn-login');
+  errEl.style.display = 'none';
+  if (!input){ errEl.textContent = "Escribe tu contraseña."; errEl.style.display = 'block'; return; }
+
+  btn.disabled = true; btn.textContent = "Verificando…";
+  try{
+    let apt = null;
+    if (CONFIG.MODO_SEGURO){
+      // El servidor valida la contraseña y devuelve el apartamento.
+      const res = await apiPost({ accion:"login", password: input });
+      if (res && res.result === "ok" && res.apt) apt = res.apt;
+    } else {
+      if (Object.keys(mapaAccesos).length === 0) await inicializarSistema();
+      if (mapaAccesos[input]) apt = mapaAccesos[input];
+    }
+
+    if (apt){
+      iniciarSesion(apt);
+    } else {
+      errEl.textContent = "Contraseña incorrecta. Inténtalo de nuevo.";
+      errEl.style.display = 'block';
+      document.getElementById('access-code').value = '';
+    }
+  }catch(e){
+    errEl.textContent = "No se pudo conectar. Revisa tu internet.";
+    errEl.style.display = 'block';
+  }finally{
+    btn.disabled = false; btn.textContent = "Ingresar";
+  }
+}
+
+function iniciarSesion(apt){
+  aptActual = apt;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  document.getElementById('apt-chip').textContent = (apt === "admin") ? "Administración" : "Apto " + apt;
+
+  if (apt === "admin"){
+    document.getElementById('admin-panel').style.display = 'block';
+    document.getElementById('filtros-registros').style.display = 'block';
+    const fa = document.getElementById('filtro_apt');
+    fa.innerHTML = '<option value="">Todo apto</option>';
+    for (let i = 1; i <= CONFIG.NUM_APARTAMENTOS; i++) fa.add(new Option('Apto ' + i, String(i)));
+    cargarPasswords();
+  } else {
+    document.getElementById('admin-panel').style.display = 'none';
+    document.getElementById('filtros-registros').style.display = 'none';
+  }
+
+  // Poblar selects de apartamento
+  [document.getElementById('res_apt'), document.getElementById('llave_apt')].forEach(sel => {
+    sel.innerHTML = "";
+    if (apt === "admin"){
+      for (let i = 1; i <= CONFIG.NUM_APARTAMENTOS; i++) sel.add(new Option("Apartamento " + i, i));
+    } else {
+      sel.add(new Option("Apartamento " + apt, apt));
+      sel.value = apt;
+    }
+  });
+
+  // Fecha mínima = hoy
+  document.getElementById('res_fecha').min = new Date().toISOString().split('T')[0];
+  cargarRegistros();
+}
+
+function cerrarSesion(){
+  aptActual = "";
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('access-code').value = '';
+  document.getElementById('formReserva').reset();
+  document.getElementById('formLlaves').reset();
+  document.getElementById('lista-registros').innerHTML = '<div class="empty">Toca "Cargar registros" para verlos.</div>';
+  document.getElementById('pager-registros').style.display = 'none';
+  registrosActuales = [];
+  paginaActual = 1;
+}
+
+/* ===================================================================
+   ADMIN: contraseñas
+   =================================================================== */
+async function cargarPasswords(){
+  const cont = document.getElementById('lista-passwords');
+  cont.innerHTML = '<div class="empty">Cargando…</div>';
+  // En modo seguro no descargamos contraseñas; el panel queda informativo.
+  if (CONFIG.MODO_SEGURO){
+    cont.innerHTML = '';
+    for (let i = 1; i <= CONFIG.NUM_APARTAMENTOS; i++) cont.appendChild(filaPassword(String(i), ""));
+    cont.appendChild(filaPassword("admin", ""));
+    return;
+  }
+  await inicializarSistema();
+  cont.innerHTML = '';
+  for (let i = 1; i <= CONFIG.NUM_APARTAMENTOS; i++){
+    const apt = String(i);
+    const passActual = Object.keys(mapaAccesos).find(k => mapaAccesos[k] === apt) || "";
+    cont.appendChild(filaPassword(apt, passActual));
+  }
+  const passAdmin = Object.keys(mapaAccesos).find(k => mapaAccesos[k] === "admin") || "";
+  cont.appendChild(filaPassword("admin", passAdmin));
+}
+
+function filaPassword(apt, valor){
+  const div = document.createElement('div');
+  div.className = 'pw-item';
+  const top = document.createElement('div');
+  top.className = 'pw-top';
+  const span = document.createElement('span'); span.className = 'pw-apt'; span.textContent = (apt === "admin") ? 'Admin' : 'Apto ' + apt;
+  const inp = document.createElement('input'); inp.type = 'text'; inp.value = valor; inp.placeholder = 'Sin contraseña'; inp.id = 'pass_' + apt;
+  const btn = document.createElement('button'); btn.className = 'btn btn-primary btn-small'; btn.textContent = 'Guardar';
+  btn.addEventListener('click', () => actualizarPassword(apt));
+  top.appendChild(span); top.appendChild(inp); top.appendChild(btn);
+  div.appendChild(top);
+  return div;
+}
+
+async function actualizarPassword(apt){
+  const nueva = document.getElementById('pass_' + apt).value.trim();
+  if (!nueva){ toast("Escribe una contraseña para el Apto " + apt + ".", "bad"); return; }
+  try{
+    await apiPost({ accion:"actualizar_password", apt: apt, nueva_password: nueva });
+    toast("Contraseña del Apto " + apt + " actualizada.", "ok");
+    if (!CONFIG.MODO_SEGURO) cargarPasswords();
+  }catch(e){ toast("No se pudo actualizar. Revisa tu internet.", "bad"); }
+}
+
+/* ===================================================================
+   REGISTROS
+   =================================================================== */
+async function cargarRegistros(){
+  const cont = document.getElementById('lista-registros');
+  cont.innerHTML = '<div class="empty">Cargando…</div>';
+  document.getElementById('pager-registros').style.display = 'none';
+  try{
+    const data = await apiGet("apt=" + encodeURIComponent(aptActual));
+    registrosActuales = (data && data.registros) || [];
+    paginaActual = 1;
+    renderRegistros();
+  }catch(e){
+    registrosActuales = [];
+    cont.innerHTML = '<div class="empty" style="color:var(--bad-fg)">No se pudieron cargar los registros. Toca "Cargar registros" para reintentar.</div>';
+    document.getElementById('pager-registros').style.display = 'none';
+  }
+}
+
+function registrosFiltrados(){
+  let arr = registrosActuales.slice();
+  if (aptActual === "admin"){
+    const ft = document.getElementById('filtro_tipo').value;
+    const fa = document.getElementById('filtro_apt').value;
+    const fe = document.getElementById('filtro_estado').value;
+    if (ft) arr = arr.filter(r => String(r.tipo).toUpperCase() === ft);
+    if (fa) arr = arr.filter(r => String(r.apt) === fa);
+    if (fe) arr = arr.filter(r => String(r.estado).toUpperCase() === fe);
+  }
+  return arr;
+}
+
+function renderRegistros(){
+  const cont = document.getElementById('lista-registros');
+  const pager = document.getElementById('pager-registros');
+  const arr = registrosFiltrados();
+
+  if (arr.length === 0){
+    cont.innerHTML = '<div class="empty">No hay registros que coincidan.</div>';
+    pager.style.display = 'none';
+    return;
+  }
+
+  const totalPaginas = Math.ceil(arr.length / POR_PAGINA);
+  if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+  if (paginaActual < 1) paginaActual = 1;
+  const inicio = (paginaActual - 1) * POR_PAGINA;
+  const pagina = arr.slice(inicio, inicio + POR_PAGINA);
+
+  cont.innerHTML = '';
+  pagina.forEach(reg => cont.appendChild(filaRegistro(reg)));
+
+  if (totalPaginas > 1){
+    pager.style.display = 'flex';
+    document.getElementById('pager-info').textContent = 'Página ' + paginaActual + ' de ' + totalPaginas;
+    document.getElementById('pager-prev').disabled = (paginaActual === 1);
+    document.getElementById('pager-next').disabled = (paginaActual === totalPaginas);
+  } else {
+    pager.style.display = 'none';
+  }
+}
+
+function filaRegistro(reg){
+  const esReserva = reg.tipo === "RESERVA";
+  const titulo = esReserva ? ("Reserva · " + reg.fecha) : ("Llaves · " + (reg.detalle || ""));
+  const subtitulo = esReserva ? ((reg.inicio || "") + " a " + (reg.fin || "") + " · " + (reg.nombre || "")) : ("Apto " + (reg.apt || ""));
+
+  let estadoClass = "e-pendiente";
+  if (reg.estado === "APROBADO") estadoClass = "e-aprobado";
+  else if (reg.estado === "RECHAZADO" || reg.estado === "CANCELADO") estadoClass = "e-cancelado";
+
+  const item = document.createElement('div');
+  item.className = 'registro-item';
+
+  const header = document.createElement('div'); header.className = 'registro-header';
+  const t = document.createElement('span'); t.textContent = titulo;
+  const est = document.createElement('span'); est.className = 'estado ' + estadoClass; est.textContent = reg.estado || "";
+  header.appendChild(t); header.appendChild(est);
+
+  const det = document.createElement('div'); det.className = 'registro-detalle'; det.textContent = subtitulo;
+
+  const grp = document.createElement('div'); grp.className = 'btn-group';
+  const esAdmin = aptActual === "admin";
+  const pendiente = reg.estado === "PENDIENTE" || reg.estado === "PENDIENTE REVISION";
+
+  if (esAdmin && pendiente){
+    grp.appendChild(botonAccion('Aprobar', 'btn-ok', () => aprobarRegistro(reg.fila, reg.tipo)));
+    grp.appendChild(botonAccion('Rechazar', 'btn-bad', () => rechazarRegistro(reg.fila, reg.tipo)));
+  } else if (reg.estado !== "CANCELADO" && reg.estado !== "RECHAZADO"){
+    grp.appendChild(botonAccion('Modificar', 'btn-brass', () => modificarRegistro(reg.fila, reg.tipo)));
+    grp.appendChild(botonAccion('Cancelar', 'btn-bad', () => cancelarRegistro(reg.fila)));
+  }
+
+  item.appendChild(header); item.appendChild(det);
+  if (grp.children.length) item.appendChild(grp);
+  return item;
+}
+
+function botonAccion(texto, clase, handler){
+  const b = document.createElement('button');
+  b.className = 'btn btn-small ' + clase;
+  b.textContent = texto;
+  b.addEventListener('click', handler);
+  return b;
+}
+
+async function cancelarRegistro(fila){
+  if (!await confirmar("¿Cancelar este registro?", "Cancelar registro", "Sí, cancelar")) return;
+  try{ await apiPost({ accion:"cancelar", fila }); toast("Registro cancelado.", "ok"); cargarRegistros(); }
+  catch(e){ toast("No se pudo cancelar.", "bad"); }
+}
+async function aprobarRegistro(fila, tipo){
+  if (!await confirmar("¿Aprobar este registro?", "Aprobar", "Sí, aprobar")) return;
+  try{ await apiPost({ accion:"aprobar", fila, tipo }); toast("Registro aprobado.", "ok"); cargarRegistros(); }
+  catch(e){ toast("No se pudo aprobar.", "bad"); }
+}
+async function rechazarRegistro(fila, tipo){
+  if (!await confirmar("¿Rechazar este registro?", "Rechazar", "Sí, rechazar")) return;
+  try{ await apiPost({ accion:"rechazar", fila, tipo }); toast("Registro rechazado.", "ok"); cargarRegistros(); }
+  catch(e){ toast("No se pudo rechazar.", "bad"); }
+}
+async function modificarRegistro(fila, tipo){
+  if (!await confirmar("Se cancelará este registro para que lo corrijas con datos nuevos. ¿Continuar?", "Modificar", "Sí, continuar")) return;
+  try{
+    await apiPost({ accion:"cancelar", fila });
+    toast("Registro cancelado. Vuelve a llenar el formulario con los datos correctos.", "info", 4500);
+    cargarRegistros();
+    const destino = tipo === "RESERVA" ? 'formReserva' : 'formLlaves';
+    const el = document.getElementById(destino);
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior:'smooth' });
+  }catch(e){ toast("No se pudo procesar.", "bad"); }
+}
+
+/* ===================================================================
+   VALIDACIÓN DE RESERVA
+   =================================================================== */
+function mostrarError(id, mostrar, texto){
+  const el = document.getElementById(id);
+  if (texto) el.textContent = texto;
+  el.classList.toggle('show', !!mostrar);
+}
+
+function validarReglasReserva(){
+  const fecha  = document.getElementById('res_fecha').value;
+  const inicio = document.getElementById('res_inicio').value;
+  const fin    = document.getElementById('res_fin').value;
+
+  ['error_fecha','error_horario','error_orden','error_48h','error_superposicion'].forEach(id => mostrarError(id, false));
+  if (!fecha) return { ok:false, completo:false };
+
+  let ok = true;
+  const dia = new Date(fecha + 'T00:00:00').getDay(); // 0=domingo … 6=sábado
+
+  if (dia === 0){
+    if (inicio && inicio < "11:00"){ mostrarError('error_horario', true, "Los domingos el área abre a las 11:00 AM."); ok = false; }
+    if (fin && fin > "18:00"){ mostrarError('error_horario', true, "Los domingos el área cierra a las 6:00 PM."); ok = false; }
+  }
+
+  if (inicio && fin && fin <= inicio){
+    mostrarError('error_orden', true); ok = false;
+  }
+
+  if (fin){
+    if (dia >= 1 && dia <= 5 && fin > "19:00"){ mostrarError('error_horario', true, "De lunes a viernes el área cierra a las 7:00 PM."); ok = false; }
+    if (dia === 6 && fin > "23:00"){ mostrarError('error_horario', true, "Los sábados el área cierra a las 11:00 PM."); ok = false; }
+  }
+
+  if (fecha && inicio){
+    const inicioDt = new Date(fecha + 'T' + inicio + ':00');
+    const diffHoras = (inicioDt - new Date()) / 36e5;
+    if (diffHoras < 48){ mostrarError('error_48h', true); ok = false; }
+  }
+
+  const completo = !!(fecha && inicio && fin);
+  return { ok, completo };
+}
+
+function clampPersonas(){
+  const inp = document.getElementById('res_personas');
+  const v = parseInt(inp.value, 10);
+  if (v > 20){ inp.value = 20; mostrarError('error_personas', true); }
+  else mostrarError('error_personas', false);
+}
+
+async function procesarReserva(e){
+  e.preventDefault();
+  const v = validarReglasReserva();
+  if (!document.getElementById('formReserva').checkValidity()){
+    document.getElementById('formReserva').reportValidity(); return;
+  }
+  if (!v.completo){ toast("Completa fecha, hora de inicio y hora de fin.", "bad"); return; }
+  if (!v.ok){ toast("Revisa los avisos en rojo del formulario.", "bad"); return; }
+
+  const btn = document.getElementById('btnEnviarReserva');
+  btn.disabled = true; btn.textContent = "Guardando…";
+  const payload = {
+    tipo:"reserva",
+    apt: document.getElementById('res_apt').value,
+    nombre: document.getElementById('res_nombre').value.trim(),
+    correo: document.getElementById('res_correo').value.trim(),
+    fecha: document.getElementById('res_fecha').value,
+    inicio: document.getElementById('res_inicio').value,
+    fin: document.getElementById('res_fin').value,
+    personas: document.getElementById('res_personas').value,
+    motivo: document.getElementById('res_motivo').value.trim()
+  };
+  try{
+    const result = await apiPost(payload);
+    if (result && result.result === "error" && result.message === "horario_ocupado"){
+      mostrarError('error_superposicion', true);
+      toast("Ese horario ya está reservado o en espera de aprobación.", "bad", 4500);
+    } else {
+      toast("Solicitud guardada con éxito.", "ok");
+      document.getElementById('formReserva').reset();
+      cargarRegistros();
+    }
+  }catch(err){ toast("Error de conexión. Inténtalo de nuevo.", "bad"); }
+  finally{ btn.disabled = false; btn.textContent = "Guardar solicitud"; }
+}
+
+/* ===================================================================
+   REGISTRO DE LLAVES
+   =================================================================== */
+async function procesarLlaves(e){
+  e.preventDefault();
+  mostrarError('error_p2', false);
+
+  const p2nombre = document.getElementById('p2_nombre').value.trim();
+  const p2id     = document.getElementById('p2_id').value.trim();
+  if ((p2nombre && !p2id) || (!p2nombre && p2id)){
+    mostrarError('error_p2', true);
+    toast("Completa nombre e identidad de la segunda persona, o déjala vacía.", "bad");
+    return;
+  }
+  if (!document.getElementById('formLlaves').checkValidity()){
+    document.getElementById('formLlaves').reportValidity(); return;
+  }
+
+  const btn = document.getElementById('btnEnviarLlaves');
+  btn.disabled = true; btn.textContent = "Guardando…";
+
+  const apt = document.getElementById('llave_apt').value;
+  const correo = document.getElementById('llave_correo').value.trim();
+  const p1 = document.getElementById('p1_nombre').value.trim() + " (ID: " + document.getElementById('p1_id').value.trim() + ", " + document.getElementById('p1_parentesco').value + ")";
+  const p2 = p2nombre ? (p2nombre + " (ID: " + p2id + ", " + (document.getElementById('p2_parentesco').value || "Sin especificar") + ")") : "Ninguna";
+  const payload = { tipo:"llaves", apt, correo, p1, p2 };
+
+  try{
+    const result = await apiPost(payload);
+    if (result && result.result === "error" && result.message === "limite_alcanzado"){
+      mostrarError('error_llaves', true);
+      toast("Este apartamento ya tiene 2 personas registradas.", "bad", 4500);
+    } else {
+      mostrarError('error_llaves', false);
+      const mensaje = "NUEVO REGISTRO DE LLAVES - EDIFICIO MARIE\n\nApartamento: " + apt + "\nP1: " + p1 + "\nP2: " + p2 + "\n\nAdjunto las fotos a continuación.";
+      const waUrl = "https://wa.me/" + CONFIG.WHATSAPP_ADMIN + "?text=" + encodeURIComponent(mensaje);
+      const link = document.getElementById('wa-link');
+      link.href = waUrl;
+      document.getElementById('wa-followup').classList.add('show');
+      toast("Registro guardado. Envía las fotos por WhatsApp con el botón verde.", "ok", 4500);
+      document.getElementById('formLlaves').reset();
+      cargarRegistros();
+    }
+  }catch(err){ toast("Error de conexión. Inténtalo de nuevo.", "bad"); }
+  finally{ btn.disabled = false; btn.textContent = "Guardar registro"; }
+}
+
+/* ===================================================================
+   ENLACES DE EVENTOS
+   =================================================================== */
+document.getElementById('btn-login').addEventListener('click', verificarAcceso);
+document.getElementById('access-code').addEventListener('keypress', e => { if (e.key === 'Enter') verificarAcceso(); });
+document.getElementById('btn-logout').addEventListener('click', cerrarSesion);
+document.getElementById('btn-refresh-pw').addEventListener('click', cargarPasswords);
+document.getElementById('btn-load-reg').addEventListener('click', cargarRegistros);
+
+['filtro_tipo','filtro_apt','filtro_estado'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => { paginaActual = 1; renderRegistros(); });
+});
+document.getElementById('pager-prev').addEventListener('click', () => { paginaActual--; renderRegistros(); });
+document.getElementById('pager-next').addEventListener('click', () => { paginaActual++; renderRegistros(); });
+
+document.getElementById('formReserva').addEventListener('submit', procesarReserva);
+document.getElementById('formLlaves').addEventListener('submit', procesarLlaves);
+['res_fecha','res_inicio','res_fin'].forEach(id => document.getElementById(id).addEventListener('change', validarReglasReserva));
+document.getElementById('res_personas').addEventListener('input', clampPersonas);
+
+// Arranque
+inicializarSistema();
+</script>
+</body>
+</html>
